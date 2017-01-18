@@ -2134,6 +2134,11 @@ gst_video_encoder_finish_frame (GstVideoEncoder * encoder,
         discont = FALSE;
       }
 
+      /* set pts/dts for header buffer too for some mux will
+       * drop the buffer if its timestamp is invalid, e.g.
+       * matroskamux. */
+      GST_BUFFER_PTS (tmpbuf) = frame->pts;
+      GST_BUFFER_DTS (tmpbuf) = frame->dts;
       gst_pad_push (encoder->srcpad, gst_buffer_ref (tmpbuf));
     }
     priv->new_headers = FALSE;
