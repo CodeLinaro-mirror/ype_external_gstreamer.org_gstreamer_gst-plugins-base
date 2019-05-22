@@ -3578,6 +3578,8 @@ static const VideoFormat formats[] = {
       DPTH888, PSTR122, PLANE011, OFFS001, SUB420, PACK_NV12),
   MAKE_RGBA_FORMAT (RGBA_UBWC, "raw video", DPTH8888, PSTR4444, PLANE0, OFFS0123,
       SUB4444, PACK_RGBA),
+  MAKE_YUV_FORMAT (NV12_512, "raw video", GST_MAKE_FOURCC ('Q', '5', '1', '2'),
+      DPTH888, PSTR122, PLANE011, OFFS001, SUB420, PACK_NV12),
 };
 
 static GstVideoFormat
