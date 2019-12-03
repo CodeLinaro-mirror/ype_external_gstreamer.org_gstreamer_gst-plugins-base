@@ -996,3 +996,11 @@ distclean-local-orc:
 	rm -rf orc
 
 EXTRA_DIST = gst-plugins-base.supp
+
+bin_PROGRAMS=secureappsrc
+secureappsrc_SOURCES = elements/secureappsrc.c
+secureappsrc_CFLAGS = \
+	$(GST_PLUGINS_BASE_CFLAGS) \
+	$(GST_BASE_CFLAGS) \
+	$(AM_CFLAGS)
+secureappsrc_LDFLAGS = $(top_builddir)/gst-libs/gst/app/libgstapp-@GST_API_VERSION@.la -lion -ldl
