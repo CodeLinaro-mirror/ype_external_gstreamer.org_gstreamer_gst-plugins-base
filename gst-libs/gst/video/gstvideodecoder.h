@@ -191,6 +191,8 @@ struct _GstVideoDecoder
 
   /*< private >*/
   gpointer padding[GST_PADDING_LARGE];
+  /*hareware decoder*/
+  gboolean hw_decoder;
 };
 
 /**

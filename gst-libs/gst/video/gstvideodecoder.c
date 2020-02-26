@@ -585,6 +585,7 @@ gst_video_decoder_init (GstVideoDecoder * decoder, GstVideoDecoderClass * klass)
 
   decoder->priv->min_latency = 0;
   decoder->priv->max_latency = 0;
+  decoder->hw_decoder = FALSE;
 
   gst_video_decoder_reset (decoder, TRUE, TRUE);
 }
@@ -780,6 +781,8 @@ gst_video_decoder_finalize (GObject * object)
     gst_object_unref (decoder->priv->allocator);
     decoder->priv->allocator = NULL;
   }
+
+  decoder->hw_decoder = FALSE;
 
   G_OBJECT_CLASS (parent_class)->finalize (object);
 }
@@ -3718,8 +3721,12 @@ gst_video_decoder_negotiate_pool (GstVideoDecoder * decoder, GstCaps * caps)
 
   GST_DEBUG_OBJECT (decoder, "do query ALLOCATION");
 
-  if (!gst_pad_peer_query (decoder->srcpad, query)) {
-    GST_DEBUG_OBJECT (decoder, "didn't get downstream ALLOCATION hints");
+  /* In hareware decoder case, the output buffer will be allocate by OMX.
+   * No need to allocate poll */
+  if (!decoder->hw_decoder) {
+    if (!gst_pad_peer_query (decoder->srcpad, query)) {
+      GST_DEBUG_OBJECT (decoder, "didn't get downstream ALLOCATION hints");
+    }
   }
 
   g_assert (klass->decide_allocation != NULL);
