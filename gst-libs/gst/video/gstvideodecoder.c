@@ -834,7 +834,7 @@ gst_video_decoder_create_merged_tags_event (GstVideoDecoder * dec)
   return gst_event_new_tag (merged_tags);
 }
 
-static gboolean
+gboolean
 gst_video_decoder_push_event (GstVideoDecoder * decoder, GstEvent * event)
 {
   switch (GST_EVENT_TYPE (event)) {
