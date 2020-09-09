@@ -1,6 +1,5 @@
 subdir('alsa')
 subdir('cdparanoia')
-subdir('gl')
 subdir('libvisual')
 subdir('ogg')
 subdir('opus')
