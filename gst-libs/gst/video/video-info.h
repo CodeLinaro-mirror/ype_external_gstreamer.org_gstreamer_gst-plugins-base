@@ -57,7 +57,7 @@ typedef struct _GstVideoInfo GstVideoInfo;
  * @GST_VIDEO_INTERLACE_MODE_ALTERNATE: 1 field is stored in one buffer,
  *     @GST_VIDEO_BUFFER_FLAG_TF or @GST_VIDEO_BUFFER_FLAG_BF indicates if
  *     the buffer is carrying the top or bottom field, respectively. The top and
- *     bottom buffers are expected to alternate in the pipeline, with this mode
+ *     bottom buffers must alternate in the pipeline, with this mode
  *     (Since: 1.16).
  *
  * The possible values of the #GstVideoInterlaceMode describing the interlace
@@ -284,9 +284,9 @@ GstVideoFieldOrder gst_video_field_order_from_string  (const gchar * order);
  * @chroma_site: a #GstVideoChromaSite.
  * @colorimetry: the colorimetry info
  * @par_n: the pixel-aspect-ratio numerator
- * @par_d: the pixel-aspect-ratio demnominator
+ * @par_d: the pixel-aspect-ratio denominator
  * @fps_n: the framerate numerator
- * @fps_d: the framerate demnominator
+ * @fps_d: the framerate denominator
  * @offset: offsets of the planes
  * @stride: strides of the planes
  * @multiview_mode: delivery mode for multiple views. (Since: 1.6)
