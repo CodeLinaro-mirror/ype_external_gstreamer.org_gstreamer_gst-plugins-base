@@ -1291,3 +1291,132 @@ main (int argc, char **argv)
   g_print ("\n");
   return 0;
 }
+
+/* Below is sample code to detect different SPS, 2021.08 */
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+static inline unsigned char* seek_startcode(unsigned char* pData, int len)
+{
+	unsigned int code = 0xffffffff;
+	while (len > 0) {
+		code = (code << 8) | (unsigned int)(*pData);
+		if (code == 0x00000001) {//only consider the case: startcode is 0x00000001
+			return pData - 3;
+		}
+		len--;
+		pData++;
+	}
+	return NULL;
+}
+
+static unsigned char* seek_sps(unsigned char* pData, int len, int* p_spslen)
+{
+	unsigned char* pSPS, *pNextSC;
+	while (pSPS = seek_startcode(pData, len)) {
+		len -= pSPS + 4 - pData;
+		pData = pSPS + 4;
+		if (len > 0 && (pSPS[4] & 0x1F) == 7) {
+			break;
+		}
+	}
+	if (pSPS == NULL) {
+		*p_spslen = 0;
+		return NULL;
+	}
+	pNextSC = seek_startcode(pData, len);
+	if (pNextSC) {
+		*p_spslen = pNextSC - pSPS;
+	}else{
+		*p_spslen = len + 4;	//consider all data from pSPS to the end, is sps data.
+	}
+	return pSPS;
+}
+
+/*
+  There are two state:
+  1. init state: Not begin decoding a new segment. No SPS data stored in g_stored_sps_content, g_stored_sps_len is 0.
+  2. normal state: Have met SPS, normal decoding. There is SPS stored in g_stored_sps_content, g_stored_sps_len isn't 0.
+  At first, it's init state. After detect a valid SPS, change to normal state and store SPS in g_stored_sps_content with g_stored_sps_len.
+  In normal state, if detect a New SPS (this SPS isn't same as stored SPS), change to init state(Remark: the new SPS still avaiable after
+  enter init state), clear g_stored_sps_len as 0.
+*/
+static int g_stored_sps_len = 0;
+static unsigned char g_stored_sps_content[512];
+static int check_newsps(unsigned char* pData, int len, unsigned char** ppNewSPS, int* pNewSPSLen)//Only consider the case: that [pData, pData+len) only contain just one entire new SPS
+{
+	int spslen = 0;
+	unsigned char* psps = NULL, *p = pData;
+	int l = len;
+	*ppNewSPS = NULL;
+	*pNewSPSLen = 0;
+	while (psps = seek_sps(p, l, &spslen)) {
+		if (g_stored_sps_len != spslen || 0 != memcmp(g_stored_sps_content, psps, spslen)) {//found new sps
+			*ppNewSPS = psps;
+			*pNewSPSLen = spslen;
+			if (g_stored_sps_len == 0) {//current state is init state
+				int safelen = spslen < sizeof(g_stored_sps_content) ? spslen : sizeof(g_stored_sps_content);
+				memcpy(g_stored_sps_content, psps, safelen);
+				g_stored_sps_len = safelen;//change state machine to normal state
+				return 1;
+			} else {//current state is normal state
+				g_stored_sps_len = 0;//change state machine to init state
+				return 2;
+			}
+		} else {//not found new sps, the sps is same as stored sps, continue seeking next sps
+			l -= psps + spslen - p;
+			p = psps + spslen;
+		}
+	}
+	//not found new sps
+	return 0;
+}
+
+#if 0
+int main()
+{
+#define INPUTFILE "carlife_video_testing.264"
+#define STREAM_BUFSZ	256000
+	FILE* fpin = fopen(INPUTFILE, "rb");
+	FILE* fpout = NULL;
+	unsigned char* stream = (unsigned char*)malloc(STREAM_BUFSZ);
+	int datalen, NewSPSLen, checkrt;
+	unsigned char* pNewSPS;
+	char outfile_name[128] = {0};
+	int i = 0;
+	snprintf(outfile_name, sizeof(outfile_name), "out_%d.264", i);
+	fpout = fopen(outfile_name, "wb");
+	while (1) {
+		datalen = fread(stream, 1, STREAM_BUFSZ, fpin);
+		if (datalen == 0) {
+			break;
+		}
+CHECK_SPS:
+		checkrt = check_newsps(stream, datalen, &pNewSPS, &NewSPSLen);
+		if (checkrt == 0 || checkrt == 1) {
+			fwrite(stream, 1, datalen, fpout);//use fwrite to simulate pushing all data to downstream gstreamer
+		} else if (checkrt == 2) {//detect new sps
+			if (pNewSPS != stream) {//before new sps, still some data which belong to last segment
+				fwrite(stream, 1, pNewSPS - stream, fpout);//in gstreamer environment, could disgard those data, needn't push it to downstream
+			}
+
+			//simulate to reset downstream gstreamer pipeline
+			fclose(fpout);
+			i++;
+			snprintf(outfile_name, sizeof(outfile_name), "out_%d.264", i);
+			fpout = fopen(outfile_name, "wb");
+			//after reset, refill the new segment data
+			datalen = datalen - (pNewSPS - stream);
+			memmove(stream, pNewSPS, datalen);
+			goto CHECK_SPS;
+		}
+	}
+	fclose(fpin);
+	fclose(fpout);
+	free(stream);
+
+	return 0;
+}
+#endif
+/* End of sample code to detect different SPS, 2021.08 */
