@@ -403,6 +403,8 @@ struct _GstVideoDecoderPrivate
    * from flush to first output */
   GstClockTime last_reset_time;
 #endif
+
+  gboolean isH264;
 };
 
 static GstElementClass *parent_class = NULL;
@@ -585,6 +587,7 @@ gst_video_decoder_init (GstVideoDecoder * decoder, GstVideoDecoderClass * klass)
 
   decoder->priv->min_latency = 0;
   decoder->priv->max_latency = 0;
+  decoder->priv->isH264 = FALSE;
 
   gst_video_decoder_reset (decoder, TRUE, TRUE);
 }
@@ -705,6 +708,12 @@ gst_video_decoder_setcaps (GstVideoDecoder * decoder, GstCaps * caps)
 
   if (!ret)
     goto refused_format;
+
+  const gchar *media_type = gst_structure_get_name(gst_caps_get_structure(caps, 0));
+  if (g_str_has_prefix(media_type, "video/x-h264")) {
+    decoder->priv->isH264 = TRUE;
+    GST_INFO_OBJECT(decoder, "the media_type is %s, isH264 value is %d", media_type, decoder->priv->isH264);
+  }
 
   if (decoder->priv->input_state)
     gst_video_codec_state_unref (decoder->priv->input_state);
@@ -2753,8 +2762,10 @@ gst_video_decoder_prepare_finish_frame (GstVideoDecoder *
           GST_TIME_FORMAT ")",
           GST_TIME_ARGS (frame->pts), GST_TIME_ARGS (priv->last_timestamp_out));
       priv->reordered_output = TRUE;
-      /* make it a bit less weird downstream */
-      frame->pts = priv->last_timestamp_out;
+      if (!sync || !priv->isH264) {
+        /* make it a bit less weird downstream */
+        frame->pts = priv->last_timestamp_out;
+      }
     }
   }
 
